@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapBudget — Modular Category Photo Budget Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-badge">SB</div>
+        <div>
+          <h1>SnapBudget</h1>
+          <p class="subtitle">Modular Vanilla JS Edition • Ready for Framework Migration</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="control-group">
+          <span>Month</span>
+          <input type="month" id="monthFilter" />
+        </label>
+
+        <label class="control-group">
+          <span>Currency</span>
+          <select id="currencySelect" aria-label="Currency">
+            <option value="₱">₱ (PHP)</option>
+            <option value="$">$ (USD)</option>
+            <option value="€">€ (EUR)</option>
+            <option value="£">£ (GBP)</option>
+            <option value="¥">¥ (JPY)</option>
+          </select>
+        </label>
+
+        <button type="button" id="openCategoryModalBtn" class="btn btn-primary">
+          + New Category
+        </button>
+        <button type="button" id="resetDemoBtn" class="btn btn-ghost">
+          Reset Demo Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" aria-label="Budget Summary">
+      <article class="card stat-card">
+        <span class="stat-label">Total Monthly Budget</span>
+        <strong class="stat-value" id="totalBudgetDisplay">₱0.00</strong>
+        <span class="stat-meta" id="categoryCountMeta">0 active categories</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Total Spent</span>
+        <strong class="stat-value text-danger" id="totalSpentDisplay">₱0.00</strong>
+        <div class="progress-track">
+          <div class="progress-fill" id="overallProgressBar" style="width: 0%;"></div>
+        </div>
+        <span class="stat-meta" id="budgetUsageText">0% of total budget used</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Remaining Budget</span>
+        <strong class="stat-value text-success" id="remainingBudgetDisplay">₱0.00</strong>
+        <span class="stat-meta" id="remainingMeta">Across selected month</span>
+      </article>
+
+      <article class="card stat-card">
+        <span class="stat-label">Logged Income / Net</span>
+        <strong class="stat-value" id="netCashflowDisplay">₱0.00</strong>
+        <span class="stat-meta" id="incomeMeta">Income: ₱0.00</span>
+      </article>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Category Photo Cards & Visual Chart -->
+      <div class="left-column">
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>Categories &amp; Photos</h2>
+              <p class="section-hint">Click the camera icon on any card to upload a custom photo.</p>
+            </div>
+            <button type="button" id="clearCategoryFilterBtn" class="btn btn-small btn-ghost hidden">
+              Show All
+            </button>
+          </div>
+
+          <div id="categoryGrid" class="category-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>Expense Breakdown</h2>
+              <p class="section-hint">Click a slice or row to filter transactions.</p>
+            </div>
+          </div>
+
+          <div class="chart-layout">
+            <div class="donut-wrapper">
+              <svg id="donutChart" viewBox="0 0 180 180" class="donut-svg" role="img" aria-label="Spending Breakdown Donut Chart"></svg>
+              <div class="donut-center">
+                <span class="donut-center-label">Expenses</span>
+                <strong id="donutTotalLabel">₱0</strong>
+              </div>
+            </div>
+            <div id="breakdownList" class="breakdown-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Transaction Form & History -->
+      <div class="right-column">
+        <section class="card">
+          <div class="section-header">
+            <h2>Log Transaction</h2>
+          </div>
+
+          <form id="transactionForm" class="tx-form">
+            <div class="type-toggle" role="group" aria-label="Transaction Type">
+              <button type="button" class="type-btn active" data-type="expense">Expense</button>
+              <button type="button" class="type-btn" data-type="income">Income</button>
+            </div>
+
+            <div class="form-row two-col">
+              <label class="field">
+                <span>Amount</span>
+                <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="0.00" required />
+              </label>
+
+              <label class="field">
+                <span>Date</span>
+                <input type="date" id="txDate" required />
+              </label>
+            </div>
+
+            <div class="field">
+              <span>Category</span>
+              <div class="custom-select" id="txCategoryDropdown">
+                <button type="button" class="custom-select-trigger" id="txCategoryTrigger" aria-expanded="false">
+                  <span id="txCategorySelectedContent" class="selected-cat-preview">Select category</span>
+                  <span class="chevron">▾</span>
+                </button>
+                <div class="custom-select-menu hidden" id="txCategoryMenu" role="listbox"></div>
+              </div>
+              <input type="hidden" id="txCategoryId" required />
+            </div>
+
+            <label class="field">
+              <span>Note / Description</span>
+              <input type="text" id="txNote" maxlength="120" placeholder="e.g., Groceries, commuter fare, freelance payout" />
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-full">Save Transaction</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="section-header">
+            <h2>Transactions</h2>
+            <span class="badge" id="txCountBadge">0 items</span>
+          </div>
+
+          <div class="filter-bar">
+            <input type="search" id="searchInput" placeholder="Search notes or categories..." aria-label="Search transactions" />
+            <select id="typeFilter" aria-label="Filter by type">
+              <option value="all">All Types</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+
+          <div id="transactionList" class="transaction-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden quick photo input for one-click card updates -->
+  <input type="file" id="quickPhotoInput" accept="image/*" class="hidden" />
+
+  <!-- Category Create / Edit Modal -->
+  <div id="categoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="categoryModalTitle">New Category</h2>
+        <button type="button" id="closeCategoryModalBtn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="categoryForm" class="tx-form">
+        <input type="hidden" id="editCategoryId" />
+
+        <div class="photo-uploader">
+          <div class="photo-preview-ring" id="modalPhotoPreview">🍽️</div>
+          <div class="photo-uploader-actions">
+            <label class="btn btn-secondary btn-small">
+              Upload Image
+              <input type="file" id="categoryPhotoInput" accept="image/*" class="hidden" />
+            </label>
+            <button type="button" id="removeCategoryPhotoBtn" class="btn btn-ghost btn-small">Use Emoji</button>
+            <p class="section-hint">Auto-cropped &amp; compressed for fast local storage.</p>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Category Name</span>
+            <input type="text" id="categoryNameInput" maxlength="32" placeholder="e.g., Food, Transit" required />
+          </label>
+
+          <label class="field">
+            <span>Fallback Emoji</span>
+            <input type="text" id="categoryEmojiInput" maxlength="4" value="📌" />
+          </label>
+        </div>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Monthly Budget Cap</span>
+            <input type="number" id="categoryBudgetInput" step="0.01" min="0" placeholder="5000" required />
+          </label>
+
+          <label class="field">
+            <span>Accent Color</span>
+            <input type="color" id="categoryColorInput" value="#2563eb" class="color-input" />
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="deleteCategoryBtn" class="btn btn-danger hidden">Delete</button>
+          <div class="modal-footer-right">
+            <button type="button" id="cancelCategoryModalBtn" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Category</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ES Module Entry Point -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
